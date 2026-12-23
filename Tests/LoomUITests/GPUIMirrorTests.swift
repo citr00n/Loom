@@ -152,6 +152,28 @@ final class GPUIMirrorTests: XCTestCase {
         XCTAssertEqual(sink.items, [])
     }
 
+    func testSkippedShadowDoesNotCleanAReparentedBranch() {
+        let colors = GPUIColors()
+        let root = GPUILayerState(CALayer(), colors: colors)
+        let group = GPUILayerState(CALayer(), colors: colors)
+        let nested = GPUILayerState(CALayer(), colors: colors)
+        let moved = GPUILayerState(CALayer(), colors: colors)
+        defer { for state in [root, group, nested, moved] { state.detach() } }
+        group.children = [nested]
+        nested.parent = group
+        nested.children = [moved]
+        moved.parent = root
+        root.children = [moved]
+        moved.children = [group]
+        group.parent = moved
+
+        group.markChildrenClean()
+
+        XCTAssertFalse(nested.isDirty)
+        XCTAssertTrue(moved.isDirty)
+        XCTAssertTrue(group.isDirty)
+    }
+
     func testAChildThatLeavesAnOffscreenShadowGroupIsDrawn() {
         let group = box(-300, 10, 40, 40)
         group.shadowOpacity = 0.5

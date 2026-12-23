@@ -369,6 +369,13 @@ final class GPUILayerState {
         markDirty()
     }
 
+    func markChildrenClean() {
+        for child in children where child.parent === self {
+            child.isDirty = false
+            child.markChildrenClean()
+        }
+    }
+
     private func markDirty() {
         var state: GPUILayerState? = self
         while let current = state, !current.isDirty {
